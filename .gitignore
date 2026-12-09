@@ -1,0 +1,11 @@
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+static/generated/*
+!static/generated/.gitkeep
+.DS_Store
+.vscode/
+.idea/

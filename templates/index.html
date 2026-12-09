@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AI personal assistant for questions, email summaries, image understanding, generation and editing.">
+  <title>AI Personal Assistant</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div class="eyebrow">POWERED BY OPENAI</div>
+    <h1>Your AI Personal Assistant</h1>
+    <p>Ask questions, simplify emails, understand images and bring ideas to life.</p>
+  </header>
+
+  <section class="grid">
+    <article class="card">
+      <div class="icon">✦</div><h2>Ask anything</h2>
+      <p class="muted">Get help with questions, ideas and everyday tasks.</p>
+      <form data-endpoint="/ask" data-output="ask-output">
+        <label for="question">Your question</label>
+        <textarea id="question" name="question" rows="4" placeholder="What can I help you with?" required></textarea>
+        <button type="submit">Ask assistant →</button>
+      </form>
+      <div class="output" id="ask-output" aria-live="polite"></div>
+    </article>
+
+    <article class="card">
+      <div class="icon">≡</div><h2>Email summarizer</h2>
+      <p class="muted">Turn long emails into clear, useful summaries.</p>
+      <form data-endpoint="/summarize" data-output="summary-output">
+        <label for="email">Paste your email</label>
+        <textarea id="email" name="email" rows="5" placeholder="Paste the email content here..." required></textarea>
+        <button type="submit">Summarize email →</button>
+      </form>
+      <div class="output" id="summary-output" aria-live="polite"></div>
+    </article>
+
+    <article class="card">
+      <div class="icon">⌕</div><h2>Understand an image</h2>
+      <p class="muted">Upload an image and ask the assistant about it.</p>
+      <form data-endpoint="/analyze-image" data-output="vision-output" enctype="multipart/form-data">
+        <label for="vision-image">Choose an image</label>
+        <input id="vision-image" type="file" name="image" accept="image/png,image/jpeg,image/webp,image/gif" required>
+        <label for="vision-question">What would you like to know?</label>
+        <input id="vision-question" name="question" value="Describe this image." placeholder="Ask a question about the image">
+        <button type="submit">Analyze image →</button>
+      </form>
+      <div class="output" id="vision-output" aria-live="polite"></div>
+    </article>
+
+    <article class="card">
+      <div class="icon">✧</div><h2>Generate an image</h2>
+      <p class="muted">Describe your idea and create an image from text.</p>
+      <form data-endpoint="/generate-image" data-output="generate-output" data-image-output="generated-image">
+        <label for="image-prompt">Image prompt</label>
+        <textarea id="image-prompt" name="prompt" rows="4" placeholder="A peaceful futuristic city at sunrise..." required></textarea>
+        <button type="submit">Generate image →</button>
+      </form>
+      <div class="output" id="generate-output" aria-live="polite"></div>
+      <img class="result-image" id="generated-image" alt="AI-generated result" hidden>
+    </article>
+
+    <article class="card">
+      <div class="icon">⤧</div><h2>Edit an image</h2>
+      <p class="muted">Upload an image and describe the changes you want.</p>
+      <form data-endpoint="/edit-image" data-output="edit-output" data-image-output="edited-image" enctype="multipart/form-data">
+        <label for="edit-image">Choose an image</label>
+        <input id="edit-image" type="file" name="image" accept="image/png,image/jpeg,image/webp" required>
+        <label for="edit-prompt">Edit instruction</label>
+        <textarea id="edit-prompt" name="prompt" rows="3" placeholder="Change the background to a warm sunset..." required></textarea>
+        <button type="submit">Edit image →</button>
+      </form>
+      <div class="output" id="edit-output" aria-live="polite"></div>
+      <img class="result-image" id="edited-image" alt="AI-edited result" hidden>
+    </article>
+  </section>
+  <footer>Built with Python · Flask · OpenAI API</footer>
+</main>
+<script>
+document.querySelectorAll("form[data-endpoint]").forEach((form) => {
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const output = document.getElementById(form.dataset.output);
+    const image = form.dataset.imageOutput ? document.getElementById(form.dataset.imageOutput) : null;
+    const button = form.querySelector("button");
+    const originalText = button.textContent;
+    output.textContent = "Working on it…";
+    output.classList.add("visible");
+    if (image) image.hidden = true;
+    button.disabled = true;
+    button.textContent = "Please wait…";
+    try {
+      const response = await fetch(form.dataset.endpoint, { method: "POST", body: new FormData(form) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Something went wrong.");
+      if (image && data.image_url) {
+        image.src = data.image_url;
+        image.hidden = false;
+        output.textContent = "Done — your image is ready.";
+      } else {
+        output.textContent = data.response;
+      }
+    } catch (err) {
+      output.textContent = err.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  });
+});
+</script>
+</body>
+</html>
